@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>إلى طرگاعتي العزيزة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@900&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background: #ffc0cb; font-family: 'Cairo', sans-serif; overflow: hidden; transition: background 1.2s ease; }
+        canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+        
+        #startBtn { 
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            padding: 25px 60px; font-size: 2.2rem; background: #ff0055; color: white;
+            border: 6px solid white; border-radius: 100px; cursor: pointer; z-index: 1000;
+            box-shadow: 0 15px 50px rgba(255, 0, 85, 0.6); font-weight: 900;
+        }
+
+        #container { display: none; width: 100%; height: 100vh; justify-content: center; align-items: center; position: relative; }
+
+        .card {
+            position: absolute; width: 85%; max-width: 650px;
+            background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(25px);
+            border: 8px solid #fff; border-radius: 50px;
+            padding: 50px 30px; text-align: center; 
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
+            transform: translateY(120vh); transition: all 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card.active { transform: translateY(0); opacity: 1; }
+        .card.exit { transform: translateY(-120vh); opacity: 0; }
+
+        h1 { 
+            font-size: 2.2rem; 
+            line-height: 1.5; 
+            color: #000000; 
+            font-weight: 900;
+            /* إطار أبيض عريض جداً للنص */
+            text-shadow: 
+                -3px -3px 0 #fff,  
+                 3px -3px 0 #fff,
+                -3px  3px 0 #fff,
+                 3px  3px 0 #fff,
+                 6px  6px 20px rgba(0,0,0,0.4);
+            margin: 0;
+        }
+
+        .arrow {
+            position: absolute; bottom: -90px; left: 50%; transform: translateX(-50%);
+            font-size: 80px; color: #ff0055; animation: bounce 1s infinite;
+            filter: drop-shadow(0 0 20px white);
+        }
+
+        @keyframes bounce { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 30px); } }
+    </style>
+</head>
+<body>
+
+    <button id="startBtn">اضغطي يا طركاعتي</button>
+    <audio id="bgMusic" src="aa.mp3"></audio>
+    <canvas id="canvas"></canvas>
+
+    <div id="container">
+        <div id="card-box" class="card">
+            <h1 id="msgText"></h1>
+            <div class="arrow">↓</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const btn = document.getElementById('startBtn');
+        const music = document.getElementById('bgMusic');
+        const card = document.getElementById('card-box');
+        const msgText = document.getElementById('msgText');
+        const container = document.getElementById('container');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let emojis = [];
+        let hearts = [];
+        const bgColors = ["#ffc0cb", "#ffb6c1", "#ff69b4", "#ff1493", "#db7093", "#ff85a1"];
+
+        const phrases = [
+            // أم مشاكل
+            { t: "أحبج يا أم مشاكل، يا أحلى مشكلة بحياتي. ❤️", e: "🧨" },
+            { t: "لو كل المشاكل مثل وجهج، أصيح يا ربي كثرها. 😍", e: "🧨" },
+            { t: "وجهج صافي بس عقلج مال مشاكل، وأني أحب الاثنين. ✨", e: "✨" },
+            { t: "يا أم مشاكل، فدوة تروحلج كل السوالف الهادئة. 🔥", e: "🔥" },
+            { t: "العشك وياج عبارة عن عركة وحضنة، يا أم مشاكل. 👊❤️", e: "👊" },
+            { t: "تدرين؟ مشاكلج عندي أحلى من راحة بالي. 😌", e: "😌" },
+            { t: "أموت على ربج من تسوين مشكلة بس علمود تتدللين. 👑", e: "👑" },
+            { t: "يا نسمة بغدادية بروح أم مشاكل. 🌬️", e: "🌬️" },
+            { t: "أحب السالفة اللي تبدي بمشكلة وتخلص بـ 'أحبك'. 💘", e: "💘" },
+            { t: "عيونج أكبر مشكلة واكع بيها وما أريد حل. 👀", e: "👀" },
+            { t: "شكد أحب لسانج الطويل يا أم مشاكل. 👅❤️", e: "👅" },
+            { t: "أنتي مو بس أم مشاكل، أنتي 'أم كليبي'. 💓", e: "💓" },
+            { t: "يا أم مشاكل، الدنيا بدونج فارغة ومملة. 🌪️", e: "🌪️" },
+            { t: "العركة وياج تسوى مية قصة حب هادئة. 🥊", e: "🥊" },
+            { t: "كليلي يا مشكلة منج ترد روحي اليوم؟ ✨", e: "✨" },
+            { t: "وجهج ينطي أمل، وعقلج يسوي زلزال. 🌋", e: "🌋" },
+            { t: "أحبج بكد ما سويتي مشاكل وكلبي سكت. 🤫❤️", e: "🤫" },
+            { t: "يا أم مشاكل، صيري حلالي وخل الدنيا تحترك. 💍🔥", e: "💍" },
+            { t: "ضحكتج تنسيني أكبر مشكلة سويتيها. 😂💖", e: "😂" },
+            { t: "أنتي المشكلة الوحيدة اللي أركض وراها. 🏃‍♂️❤️", e: "🏃‍♂️" },
+            // طنكورة
+            { t: "يا طنكورة، مدي بوزج شبرين هم أحبج. 😙", e: "😤" },
+            { t: "أحلى شي بيج من تطنكرين وتنتظرين أصالحج. 🍭", e: "🍭" },
+            { t: "فدوة لهالطنة، تروحين ويرجعلي وجهج يضحك. ✨", e: "✨" },
+            { t: "يا طنكورة قلبي، زعلكِ أغلى من رضاهم. 💎", e: "💎" },
+            { t: "لا تضوجين يا حلوة، الطنكرة ما لوگت لعيونج. 🚫👀", e: "🚫" },
+            { t: "أحبج وأنتي زعلانة وأحبج وأنتي راضية. 💞", e: "💞" },
+            { t: "يا طنكورة، تعالي اشم عطرج وعوفي الزعل للناس. 🌹", e: "🌹" },
+            { t: "ضحكتج هي اللي تكسر طنكرتج، فديتها. 😍", e: "😍" },
+            { t: "لو بيدي أسوي 'عيد الطنكرة' بس علمودج. 🎈", e: "🎈" },
+            { t: "يا بعد حيلي، الطنكرة تلوك بس للحلوات. 👸", e: "👸" },
+            { t: "لا تصيرين طنكورة، صيري كليبي. ❤️", e: "❤️" },
+            { t: "أنتي من تطنكرين تصيرين أحلى بمرتين. ✅", e: "✅" },
+            { t: "يا ربي لا يحرمني من طنكرتج اللي تخلص ببوسة. 💋", e: "💋" },
+            { t: "تدرين؟ طنكرتج دليل إنو أني شاغل بالج. 😉", e: "😉" },
+            { t: "يا طنكورة الروح، لا تبتعدين تره أضيع. 📍", e: "📍" },
+            { t: "زعلكِ مثل غيمة صيف، بسرعة يروح ويجي النور. ⛅", e: "⛅" },
+            { t: "أحب عنادج وطكنرتج يا أغلى ناسي. 🏹", e: "🏹" },
+            { t: "يا أحلى طنكورة شفتها بحياتي. 🌈", e: "🌈" },
+            { t: "كافي طنكرة، تره الكلب ذاب من الشوق. 🫠", e: "🫠" },
+            { t: "صيري طنكورتي للأبد، بس لا تعوفيني. 🔐", e: "🔐" },
+            // طرگاعة
+            { t: "يا طرگاعة سودة، شسويتي بكلبي؟ ⚡❤️", e: "⚡" },
+            { t: "جمالج طرگاعة، وضحكتج أكبر كارثة. 😍", e: "⚡" },
+            { t: "مرّي مثل الطرگاعة واخذي روحي وياج. 🌪️", e: "🌪️" },
+            { t: "يا طرگاعة الروح، العشك وياج ما ينوصف. ✨", e: "✨" },
+            { t: "عيونج طرگاعة نزلت على قلبي من السما. 🌠", e: "🌠" },
+            { t: "أحبج يا طرگاعة، يا أحلى شي مر بحياتي. 💖", e: "💖" },
+            { t: "أنتي مو بنية، أنتي طرگاعة من الحلا. 🍬", e: "🍬" },
+            { t: "كلبي صار طرگاعة من شفت طولج. 📏💓", e: "📏" },
+            { t: "يا طرگاعة، خليج يمي تره الدنيا تخوف. 🛡️", e: "🛡️" },
+            { t: "فدوة لهالطول، يا أحلى طرگاعة بغدادية. 🇮🇶❤️", e: "🇮🇶" },
+            { t: "أنتي الطرگاعة اللي دمرت حصون قلبي. 🏰💥", e: "💥" },
+            { t: "يا ربي احفظلي هاي الطرگاعة من كل شر. 🙌", e: "🙌" },
+            { t: "وجهج يسطر سطر، يا طرگاعة السودة. 😂❤️", e: "😂" },
+            { t: "أحب شقاج يا طرگاعة، ينطي عافية. ✨", e: "✨" },
+            { t: "يا طرگاعة، العشك وياج مغامرة ما تخلص. 🎢", e: "🎢" },
+            { t: "أنتي الطرگاعة اللي جنت أنتظرها طول عمري. ⏳", e: "⏳" },
+            { t: "شكد حلوة وأنتي مسوية طرگاعة بالبيت. 🏠💖", e: "🏠" },
+            { t: "كون كل الطرگاعات مثل وجهج جان صرنا بخير. 😊", e: "😊" },
+            { t: "يا طرگاعة قلبي، أحبج حيل. 🏹❤️", e: "🏹" },
+            { t: "لا تروحين، تره الدنيا بدونج مو طرگاعة، دمار. 🚫🔥", e: "🚫" },
+            // مسوّرة
+            { t: "يا مسوّرة بالحب، عيوني عليج باردة. 🧿✨", e: "🧿" },
+            { t: "أحبج يا مسوّرة، يا اللي حاطة قلبي بوسط قفص. 🔐", e: "🔐" },
+            { t: "أنتي مسوّرة بقلبي، ما يطلعج أحد. 🏰❤️", e: "🏰" },
+            { t: "يا مسوّرة بالحسن، سبحان الصوّرج. 🎨", e: "🎨" },
+            { t: "عيوني عليج باردة يا أغلى مسوّرة. 💎", e: "💎" },
+            { t: "أنتي مسوّرة بدعوات أمي وحب قلبي. 🤲💖", e: "🤲" },
+            { t: "يا مسوّرة، جمالج يحتاج مية آية وخرزة زرقاء. 📿", e: "📿" },
+            { t: "أحبج يا مسوّرة، يا اللي مأمنة بوسط روحي. 🛡️", e: "🛡️" },
+            { t: "لا تخافين، أنتي مسوّرة بحناني للأبد. 🤗", e: "🤗" },
+            { t: "يا مسوّرة، ضحكتج هي الحصن مالي. ✨", e: "✨" },
+            { t: "أنتي مسوّرة بالخجل والرقة، يا ترفة. 🌸", e: "🌸" },
+            { t: "كلبي مسوّر باسمج، وما يقبل غيرج. 📛❤️", e: "📛" },
+            { t: "يا مسوّرة، عين الحسود بيها عود عنج. 🧿", e: "🧿" },
+            { t: "أحب كونج مسوّرة وما تنطين مجال لأحد غيري. 😎", e: "😎" },
+            { t: "أنتي مسوّرة بالدلال، يا ملكة قلبي. 👑", e: "👑" },
+            { t: "يا مسوّرة، عيونج قصة ما يفهمها إلا أني. 📖", e: "📖" },
+            { t: "أحبج بكد ما أنتي مسوّرة وغالية. 💰❤️", e: "💰" },
+            { t: "يا مسوّرة، خليج قريبة تره الروح تشتاك. 💓", e: "💓" },
+            { t: "أنتي مسوّرة بذكر الله وبحب عراقي أصيل. 🇮🇶✨", e: "🇮🇶" },
+            { t: "يا مسوّرة، كوني لي وطناً وأنا لكِ السور. 🏡", e: "🏡" },
+            // أم سجاجين
+            { t: "أحبج يا أم سجاجين، كلامج يگص بس يداوي. ❤️🩹", e: "🔪" },
+            { t: "سجاجينج بقلبي أحلى من ورد غيرج. 🌹🔪", e: "🌹" },
+            { t: "يا أم سجاجين، فدوة لهالحدية والجمال. 😍", e: "🔪" },
+            { t: "لسانج سجين، بس گلبج أبيض من القطن. ☁️", e: "☁️" },
+            { t: "أحب قوتج يا أم سجاجين، يا جبل ما يهزه ريح. 💪", e: "💪" },
+            { t: "أنتي أم سجاجين بالحق، وما تجاملين أحد. ⚖️", e: "⚖️" },
+            { t: "يا أم سجاجين، عيونج تذبحني بدون سلاح. 👀🏹", e: "🏹" },
+            { t: "أحبج وأحب كل سجين تطلع من لسانج. 😂❤️", e: "😂" },
+            { t: "يا أم سجاجين، صيري حزام ظهري وسندي. 🤝", e: "🤝" },
+            { t: "أنتي مو بس أم سجاجين، أنتي 'أميرة القلوب القوية'. 👑", e: "👑" },
+            { t: "يا أم سجاجين، حدة طبعج هي اللي خلتني أعشقج. 🔥", e: "🔥" },
+            { t: "سجاجينج رقيقة على قلبي مثل النسمة. 🌬️", e: "🌬️" },
+            { t: "لا تذبحيني بزعلج يا أم سجاجين. 💔", e: "💔" },
+            { t: "أحب كونج 'أم سجاجين' وما تخافين من شي. 😎", e: "😎" },
+            { t: "يا أم سجاجين، أنتي السيف اللي يحمي حبي. ⚔️", e: "⚔️" },
+            { t: "شكد حلوة وأنتي صريحة وحادة يا أغلى ناسي. ✨", e: "✨" },
+            { t: "يا أم سجاجين، تعالي لقلبي وعوفي السجاجين للعدوان. 🤗", e: "🤗" },
+            { t: "أنتي 'أم سجاجين' بجمالج اللي يكتل كتل. 💀❤️", e: "💀" },
+            { t: "أحبج يا قوية، يا اللي سكنتي الروح بسجاجينج. 🏹", e: "🏹" },
+            { t: "ختاماً.. يا أم مشاكل وطنكورة وطرگاعة ومسورة وأم سجاجين، أنتي 'كل حياتي'. ❤️🔚", e: "💖" }
+        ];
+
+        class FallingEmoji {
+            constructor(symbol) { this.symbol = symbol; this.reset(); }
+            reset() { this.x = Math.random() * canvas.width; this.y = -50 - Math.random() * 500; this.size = Math.random() * 40 + 20; this.speed = Math.random() * 5 + 3; }
+            update() { this.y += this.speed; if (this.y > canvas.height) this.reset(); }
+            draw() { ctx.font = this.size + "px Arial"; ctx.fillText(this.symbol, this.x, this.y); }
+        }
+
+        class RisingHeart {
+            constructor() { this.reset(); }
+            reset() { this.x = Math.random() * canvas.width; this.y = canvas.height + 50; this.size = Math.random() * 30 + 10; this.speed = Math.random() * 3 + 1; }
+            update() { this.y -= this.speed; if (this.y < -50) this.reset(); }
+            draw() { ctx.font = this.size + "px Arial"; ctx.fillText("❤️", this.x, this.y); }
+        }
+
+        btn.onclick = () => {
+            btn.style.display = 'none';
+            container.style.display = 'flex';
+            music.play();
+            for(let i=0; i<40; i++) hearts.push(new RisingHeart());
+            startShow();
+        };
+
+        let currentIdx = 0;
+        function startShow() {
+            function next() {
+                card.classList.remove('active');
+                card.classList.add('exit');
+                setTimeout(() => {
+                    const item = phrases[currentIdx];
+                    msgText.innerText = item.t;
+                    document.body.style.background = bgColors[currentIdx % bgColors.length];
+                    emojis = [];
+                    for(let j=0; j<20; j++) emojis.push(new FallingEmoji(item.e));
+                    card.classList.remove('exit');
+                    card.classList.add('active');
+                    currentIdx = (currentIdx + 1) % phrases.length;
+                    setTimeout(next, 3800); 
+                }, 900);
+            }
+            next();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hearts.forEach(h => { h.update(); h.draw(); });
+            emojis.forEach(e => { e.update(); e.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+        window.onresize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    </script>
+</body>
+</html>
